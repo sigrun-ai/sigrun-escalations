@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1] - 2026-12-26
+
+### Changed
+
+- The test fake host satisfies core 0.23.0's `SigrunHost` contract, which carries the tool-output spill's narrowing-hint surface (`spillHints`). The tools suite's no-park helper reads pi-durable 1.6.1's flat park tag.
+- pi-durable 1.12.0, pi-ai 1.12.0 and chord 1.12.0, with the declared peers moved to `~1.12.0` and the dev pins to `1.12.0` — the shape a 1.12.0 host requires, since its loader quarantines an extension whose declared peer excludes the running host and treats pi-durable as an EXACT host module.
+- The dev toolchain moves with the family: TypeScript 7.1.2 and vitest 5.1.2.
+
 ## [0.4.0] - 2026-11-24
 
 ### Changed
@@ -20,7 +28,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.3.0] - 2026-11-19
 
 ### Added
-
 - Escalation options may declare `calls`: the exact `{ tool, arguments }`
   calls the option authorizes (up to 16). The Inbox shows them under the
   option, and `escalation_list` names the chosen option's calls.
@@ -37,13 +44,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Immediate items still reopen.
 
 ## [0.2.5] - 2026-11-08
-
 - CI: test against the latest released core (core-ref: release). No code change.
 
 ## [0.2.4] - 2026-11-08
 
 ### Fixed
-
 - The sweep moves escalations raised while the user directory was empty
   out of the shared bucket once users exist. Items with a live job follow
   that job's owner; ownerless, deleted-job, and non-job items move to the
@@ -54,7 +59,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.2.3] - 2026-11-07
 
 ### Fixed
-
 - A bulk Dismiss/Restore that moves the escalation open in main returns
   to the list it came from (Open / Dismissed), like single Dismiss. The
   page shows the open item's own tab, so staying listed the destination
@@ -83,7 +87,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.2.0] - 2026-11-05
 
 ### Added
-
 - Published hooks `escalation.raise`, `escalation.take` and
   `escalation.resolve`: the extension-to-extension seam over the same
   store and lifecycle as the `escalate` tool. `take` claims an ANSWERED
@@ -112,6 +115,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `userDeleted` transfer history is stamped with the injected clock.
 
 ### Changed
+
 - The factory accepts an optional `{ now }` clock for tests (arity one
   is preserved for the loader).
 
