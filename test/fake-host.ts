@@ -226,6 +226,7 @@ export async function createFakeHost(
 			get: notUsed(),
 			call: notUsed(),
 		},
+		spillHints: { get: notUsed(), set: notUsed() },
 		models: { list: notUsed(), isLocal: notUsed(), complete: notUsed() },
 		settings: { declare: notUsed() },
 		embeddings: { embed: notUsed(), list: notUsed() },
