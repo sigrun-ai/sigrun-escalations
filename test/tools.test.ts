@@ -1,6 +1,6 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { ConversationId } from "@earendil-works/pi-durable";
-import { Type, type TSchema } from "typebox";
+import { compile, map, type JsonSchema } from "@earendil-works/pi-schema";
 import { validateToolArguments } from "@earendil-works/pi-ai/utils/validation";
 import type {
 	ToolExecutionApi,
@@ -10,7 +10,6 @@ import type {
 } from "@earendil-works/pi-durable";
 import type { SessionMeta } from "@sigrun/shared/session-meta";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Value } from "typebox/value";
 import {
 	answer,
 	claim,
@@ -172,7 +171,7 @@ describe("tool contracts", () => {
 			[tools[1], listed],
 			[tools[2], resolved],
 		] as const) {
-			expect(Value.Check(tool.structuredOutputSchema as TSchema, result.structuredOutput)).toBe(true);
+			expect(compile(tool.structuredOutputSchema as JsonSchema).check(result.structuredOutput)).toBe(true);
 		}
 		for (const result of [raised, listed, resolved]) expect(result.isError).toBeUndefined();
 	});

@@ -1,4 +1,4 @@
-import { Type } from "typebox";
+import { arr, bool, lit, map, obj, opt, str, union, unknown } from "@earendil-works/pi-schema";
 import type {
 	PublishedHook,
 	PublishedHookCall,
@@ -11,25 +11,25 @@ import { bucketFor } from "./store.js";
 import type { Bucket, EscalationOption } from "./types.js";
 
 // Bounds mirror the escalate tool's parameters (tools.ts OptionSchema).
-const CallSchema = Type.Object({
-	tool: Type.String({ minLength: 1, maxLength: 200 }),
-	arguments: Type.Record(Type.String(), Type.Unknown()),
-});
+const CallSchema = obj({
+	tool: str({ minLength: 1, maxLength: 200 }),
+	arguments: map(unknown()),
+}, { open: true });
 
-const OptionSchema = Type.Object({
-	id: Type.String({
+const OptionSchema = obj({
+	id: str({
 		minLength: 1,
 		maxLength: 64,
 		pattern: "^[a-z0-9][a-z0-9_-]{0,63}$",
 	}),
-	label: Type.String({ minLength: 1, maxLength: 200 }),
-	detail: Type.Optional(Type.String({ maxLength: 2000 })),
-	calls: Type.Optional(Type.Array(CallSchema, { maxItems: 16 })),
-});
+	label: str({ minLength: 1, maxLength: 200 }),
+	detail: opt(str({ maxLength: 2000 })),
+	calls: opt(arr(CallSchema, { maxItems: 16 })),
+}, { open: true });
 
-const KeySchema = Type.String({ minLength: 1, maxLength: 200 });
-const JobIdSchema = Type.Optional(Type.String({ minLength: 1 }));
-const StatusSchema = Type.String();
+const KeySchema = str({ minLength: 1, maxLength: 200 });
+const JobIdSchema = opt(str({ minLength: 1 }));
+const StatusSchema = str();
 
 interface RaisePayload {
 	readonly key: string;
@@ -81,23 +81,23 @@ export function createPublishedHooks(deps: DispatchDeps): readonly PublishedHook
 		name: "escalation.raise",
 		description:
 			"Raise an asynchronous decision for the user. Dedups by namespace+key among unresolved items.",
-		input: Type.Object({
+		input: obj({
 			key: KeySchema,
-			title: Type.String({ minLength: 1, maxLength: 200 }),
-			body: Type.String({ minLength: 1, maxLength: 20_000 }),
-			options: Type.Array(OptionSchema, { minItems: 1, maxItems: 8 }),
-			allowInstruction: Type.Optional(Type.Boolean({ default: false })),
-			onAnswer: Type.Optional(Type.Union([
-				Type.Literal("next-run"),
-				Type.Literal("immediate"),
+			title: str({ minLength: 1, maxLength: 200 }),
+			body: str({ minLength: 1, maxLength: 20_000 }),
+			options: arr(OptionSchema, { minItems: 1, maxItems: 8 }),
+			allowInstruction: opt(bool({ default: false })),
+			onAnswer: opt(union([
+				lit("next-run"),
+				lit("immediate"),
 			])),
 			jobId: JobIdSchema,
-		}),
-		output: Type.Object({
-			id: Type.String(),
-			created: Type.Boolean(),
+		}, { open: true }),
+		output: obj({
+			id: str(),
+			created: bool(),
 			status: StatusSchema,
-		}),
+		}, { open: true }),
 		async run(payload, call) {
 			const args = payload as RaisePayload;
 			if (call.conversationId === undefined) {
@@ -163,12 +163,12 @@ export function createPublishedHooks(deps: DispatchDeps): readonly PublishedHook
 		name: "escalation.take",
 		description:
 			"Claim an answered escalation for the calling conversation, or report its current status.",
-		input: Type.Object({ key: KeySchema, jobId: JobIdSchema }),
-		output: Type.Object({
+		input: obj({ key: KeySchema, jobId: JobIdSchema }, { open: true }),
+		output: obj({
 			status: StatusSchema,
-			id: Type.Optional(Type.String()),
-			option: Type.Optional(Type.String()),
-		}),
+			id: opt(str()),
+			option: opt(str()),
+		}, { open: true }),
 		async run(payload, call) {
 			const args = payload as TakePayload;
 			const { namespace, bucket } = await context(deps, call, args.jobId);
@@ -224,12 +224,12 @@ export function createPublishedHooks(deps: DispatchDeps): readonly PublishedHook
 		name: "escalation.resolve",
 		description:
 			"Resolve an escalation claimed by the calling conversation after carrying out its answer.",
-		input: Type.Object({
-			id: Type.String({ minLength: 1 }),
-			outcome: Type.Union([Type.Literal("done"), Type.Literal("failed")]),
-			note: Type.Optional(Type.String({ maxLength: 4000, default: "" })),
-		}),
-		output: Type.Object({ status: StatusSchema }),
+		input: obj({
+			id: str({ minLength: 1 }),
+			outcome: union([lit("done"), lit("failed")]),
+			note: opt(str({ maxLength: 4000, default: "" })),
+		}, { open: true }),
+		output: obj({ status: StatusSchema }, { open: true }),
 		async run(payload, call) {
 			const args = payload as ResolvePayload;
 			const { bucket } = await context(deps, call, undefined);
@@ -261,16 +261,16 @@ export function createPublishedHooks(deps: DispatchDeps): readonly PublishedHook
 		name: "escalation.approved-calls",
 		description:
 			"The tool calls authorized by the chosen options of escalations the calling conversation has claimed.",
-		input: Type.Object({ jobId: JobIdSchema }),
-		output: Type.Object({
-			calls: Type.Array(
-				Type.Object({
-					id: Type.String(),
-					tool: Type.String(),
-					arguments: Type.Record(Type.String(), Type.Unknown()),
+		input: obj({ jobId: JobIdSchema }, { open: true }),
+		output: obj({
+			calls: arr(
+				obj({
+					id: str(),
+					tool: str(),
+					arguments: map(unknown()),
 				}),
 			),
-		}),
+		}, { open: true }),
 		async run(payload, call) {
 			const args = payload as { readonly jobId?: string };
 			const { namespace, bucket } = await context(deps, call, args.jobId);

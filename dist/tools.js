@@ -1,39 +1,39 @@
-import { Type } from "typebox";
+import { arr, bool, lit, map, obj, opt, str, union, unknown } from "@earendil-works/pi-schema";
 import { defineTool, } from "@earendil-works/pi-durable";
 import { changedInbox } from "./keys.js";
 import { TransitionError, claim, isSkip, raise, resolve } from "./lifecycle.js";
 import { notifyRaised, notifyReopened } from "./notify.js";
 import { bucketFor } from "./store.js";
-const CallSchema = Type.Object({
-    tool: Type.String({ minLength: 1, maxLength: 200 }),
-    arguments: Type.Record(Type.String(), Type.Unknown()),
-});
-const OptionSchema = Type.Object({
-    id: Type.String({
+const CallSchema = obj({
+    tool: str({ minLength: 1, maxLength: 200 }),
+    arguments: map(unknown()),
+}, { open: true });
+const OptionSchema = obj({
+    id: str({
         minLength: 1,
         maxLength: 64,
         pattern: "^[a-z0-9][a-z0-9_-]{0,63}$",
     }),
-    label: Type.String({ minLength: 1, maxLength: 200 }),
-    detail: Type.Optional(Type.String({ maxLength: 2000 })),
+    label: str({ minLength: 1, maxLength: 200 }),
+    detail: opt(str({ maxLength: 2000 })),
     // The exact tool calls this option authorizes when chosen: the inbox
     // shows them, and the warden lets the claiming run make them.
-    calls: Type.Optional(Type.Array(CallSchema, { maxItems: 16 })),
-});
-const AnswerSchema = Type.Object({
-    option: Type.Optional(Type.String()),
-    instruction: Type.Optional(Type.String()),
-    by: Type.Optional(Type.String()),
-    at: Type.String(),
-});
-const ActSchema = Type.Object({
-    id: Type.String(),
-    key: Type.String(),
-    title: Type.String(),
-    body: Type.String(),
-    options: Type.Array(OptionSchema),
+    calls: opt(arr(CallSchema, { maxItems: 16 })),
+}, { open: true });
+const AnswerSchema = obj({
+    option: opt(str()),
+    instruction: opt(str()),
+    by: opt(str()),
+    at: str(),
+}, { open: true });
+const ActSchema = obj({
+    id: str(),
+    key: str(),
+    title: str(),
+    body: str(),
+    options: arr(OptionSchema),
     answer: AnswerSchema,
-});
+}, { open: true });
 function textResult(text) {
     return { output: [{ type: "text", text }] };
 }
@@ -96,23 +96,23 @@ export function createTools(deps) {
     const escalate = defineTool({
         name: "escalate",
         description: "Raise an asynchronous decision for the user. Use a stable issue key; an unresolved item with the same key is returned instead of duplicated.",
-        parameters: Type.Object({
-            key: Type.String({ minLength: 1, maxLength: 200 }),
-            title: Type.String({ minLength: 1, maxLength: 200 }),
-            body: Type.String({ minLength: 1, maxLength: 20_000 }),
-            options: Type.Array(OptionSchema, { minItems: 1, maxItems: 8 }),
-            allowInstruction: Type.Optional(Type.Boolean({ default: true })),
-            onAnswer: Type.Optional(Type.Union([
-                Type.Literal("next-run"),
-                Type.Literal("immediate"),
+        parameters: obj({
+            key: str({ minLength: 1, maxLength: 200 }),
+            title: str({ minLength: 1, maxLength: 200 }),
+            body: str({ minLength: 1, maxLength: 20_000 }),
+            options: arr(OptionSchema, { minItems: 1, maxItems: 8 }),
+            allowInstruction: opt(bool({ default: true })),
+            onAnswer: opt(union([
+                lit("next-run"),
+                lit("immediate"),
             ])),
-        }),
+        }, { open: true }),
         replay: "safe",
-        structuredOutputSchema: Type.Object({
-            id: Type.String(),
-            created: Type.Boolean(),
-            status: Type.String(),
-        }),
+        structuredOutputSchema: obj({
+            id: str(),
+            created: bool(),
+            status: str(),
+        }, { open: true }),
         async execute(args, api) {
             const { meta, namespace, bucket } = await caller(api.conversationId);
             const onAnswer = args.onAnswer ?? (meta.jobId === undefined ? "immediate" : "next-run");
@@ -173,12 +173,12 @@ export function createTools(deps) {
     const escalationList = defineTool({
         name: "escalation_list",
         description: "List this job run's escalation keys to skip and answered next-run items to act on. Cron runs claim actionable items; other callers only see claims they already hold.",
-        parameters: Type.Object({}),
+        parameters: obj({}, { open: true }),
         replay: "safe",
-        structuredOutputSchema: Type.Object({
-            skip: Type.Array(Type.String()),
-            act: Type.Array(ActSchema),
-        }),
+        structuredOutputSchema: obj({
+            skip: arr(str()),
+            act: arr(ActSchema),
+        }, { open: true }),
         async execute(_args, api) {
             const { meta, namespace, bucket } = await caller(api.conversationId);
             // Claiming and skip/act projection are one atomic check-then-write.
@@ -224,16 +224,16 @@ export function createTools(deps) {
     const escalationResolve = defineTool({
         name: "escalation_resolve",
         description: "Resolve an escalation claimed by this conversation after carrying out its answer, or return it to open when the action failed.",
-        parameters: Type.Object({
-            id: Type.String({ minLength: 1 }),
-            outcome: Type.Union([Type.Literal("done"), Type.Literal("failed")]),
-            note: Type.String({ minLength: 1, maxLength: 4000 }),
-        }),
+        parameters: obj({
+            id: str({ minLength: 1 }),
+            outcome: union([lit("done"), lit("failed")]),
+            note: str({ minLength: 1, maxLength: 4000 }),
+        }, { open: true }),
         replay: "safe",
-        structuredOutputSchema: Type.Object({
-            id: Type.String(),
-            status: Type.String(),
-        }),
+        structuredOutputSchema: obj({
+            id: str(),
+            status: str(),
+        }, { open: true }),
         async execute(args, api) {
             const { bucket } = await caller(api.conversationId);
             try {
