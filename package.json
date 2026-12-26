@@ -1,6 +1,6 @@
 {
 	"name": "@sigrun/escalations",
-	"version": "0.4.1",
+	"version": "0.4.2",
 	"description": "Escalation inbox extension for sigrun: async decisions for jobs and agents",
 	"type": "module",
 	"engines": {
