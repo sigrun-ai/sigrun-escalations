@@ -227,6 +227,17 @@ export async function createFakeHost(
 			call: notUsed(),
 		},
 		spillHints: { get: notUsed(), set: notUsed() },
+		// None of these extensions parks a call, so the signal seam is unused: a
+		// test that needs a real wake must supply its own seam (see the ask-user
+		// suite and core's `signal-seam` suite).
+		signals: {
+			deliver: notUsed(),
+			interactionKey: (callId: string) => ({
+				signal: "sigrun.interaction.settled",
+				key: callId,
+			}),
+			wake: async () => ({ woken: false }),
+		},
 		models: { list: notUsed(), isLocal: notUsed(), complete: notUsed() },
 		settings: { declare: notUsed() },
 		embeddings: { embed: notUsed(), list: notUsed() },
